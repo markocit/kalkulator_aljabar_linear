@@ -1,2 +1,2 @@
-# kalkulator_aljabar_linear
+# kalkulator aljabar linear
 Tugas Akhir Aljabar Linear 
