@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Aljabar Linear Interaktif: RREF, Determinan, Invers, SPL</title>
+<meta name="description" content="Hitung RREF, determinan, invers matriks, dan SPL lengkap dengan langkah OBE.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kalkulator Aljabar Linear Interaktif">
+<meta property="og:description" content="RREF, determinan, invers, dan SPL dengan langkah penyelesaian.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=optional">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Kalkulator Aljabar Linear Interaktif</h1>
+  <nav id="tabs" aria-label="Pilih operasi">
+    <span id="pill" aria-hidden="true"></span>
+    <button type="button" data-op="rref" aria-pressed="true">RREF</button>
+    <button type="button" data-op="det" aria-pressed="false">Determinan</button>
+    <button type="button" data-op="inv" aria-pressed="false">Invers</button>
+    <button type="button" data-op="spl" aria-pressed="false">SPL</button>
+  </nav>
+  <header id="context"></header>
+  <details id="presetBox">
+    <summary>Contoh soal</summary>
+  <div id="presets" class="actions" aria-label="Contoh soal">
+    <button type="button" data-preset="unik">Solusi unik</button>
+    <button type="button" data-preset="takhingga">Solusi tak hingga</button>
+    <button type="button" data-preset="tanpa">Tanpa solusi</button>
+    <button type="button" data-preset="singular">Matriks singular</button>
+    <button type="button" data-preset="simetris">Matriks simetris</button>
+  </div>
+  </details>
+  <div class="dims">
+    <label><span id="rowLabel">Baris</span> <input id="rows" type="number" min="1" max="10" value="3"></label>
+    <label><span id="colLabel">Kolom</span> <input id="cols" type="number" min="1" max="10" value="3"></label>
+  </div>
+  <label class="switch"><input type="checkbox" id="fraction" role="switch"> Tampilkan sebagai pecahan</label>
+  <div id="grid" class="scroll"></div>
+  <div class="actions">
+    <button type="button" id="solve" class="primary">Hitung</button>
+    <button type="button" id="random">Isi acak</button>
+    <button type="button" id="reset">Reset</button>
+  </div>
+  <div><h3>Riwayat perhitungan</h3><div id="history" class="actions scroll"><span class="muted">Belum ada riwayat.</span></div></div>
+  <section id="output" aria-live="polite"><p class="muted">Isi semua sel, lalu tekan Hitung.</p></section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
