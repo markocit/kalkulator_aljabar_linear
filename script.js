@@ -51,12 +51,12 @@ const makeStep = (M, text, reason, rows = [], pivot = null, swap = false) =>
 
 /* ===== Algoritma inti (tanpa DOM) ===== */
 const LinearAlgebra = {
-  // Kurangi baris r dengan factor * baris p
+  /* --- Operasi baris dasar --- */
   _subtractRow(M, r, p, factor) {
     M[r] = M[r].map((v, c) => MatrixUtils.normalizeZero(v - factor * M[p][c]));
   },
 
-  // pivotLimit membatasi kolom yang boleh menjadi pivot (untuk SPL dan invers)
+  /* --- Perhitungan MEBT --- */
   mebt(matrix, pivotLimit = matrix[0].length) {
     const fmt = (v) => MatrixUtils.formatNumber(v);
     const M = MatrixUtils.clone(matrix).map((row) => row.map(MatrixUtils.normalizeZero));
@@ -93,6 +93,7 @@ const LinearAlgebra = {
     return { result: M, pivotCols, freeCols, steps };
   },
 
+  /* --- Perhitungan Determinan --- */
   determinant(matrix) {
     const n = matrix.length;
     if (n !== matrix[0].length) {
@@ -127,6 +128,7 @@ const LinearAlgebra = {
     return { value: MatrixUtils.normalizeZero(det), steps };
   },
 
+  /* --- Perhitungan Invers Matriks --- */
   inverse(matrix) {
     const n = matrix.length;
     if (n !== matrix[0].length) {
@@ -139,6 +141,7 @@ const LinearAlgebra = {
     return { result: R.result.map((row) => row.slice(n)), isSingular: false, steps: R.steps };
   },
 
+  /* --- Perhitungan Solusi SPL --- */
   solveSPL(augmented, fmt = (v) => MatrixUtils.formatNumber(v)) {
     const n = augmented[0].length - 1;
     const { result: M, pivotCols, freeCols, steps } = this.mebt(augmented, n);
