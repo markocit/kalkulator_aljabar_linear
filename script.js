@@ -57,7 +57,7 @@ const LinearAlgebra = {
   },
 
   // pivotLimit membatasi kolom yang boleh menjadi pivot (untuk SPL dan invers)
-  rref(matrix, pivotLimit = matrix[0].length) {
+  mebt(matrix, pivotLimit = matrix[0].length) {
     const fmt = (v) => MatrixUtils.formatNumber(v);
     const M = MatrixUtils.clone(matrix).map((row) => row.map(MatrixUtils.normalizeZero));
     const pivotCols = [];
@@ -134,14 +134,14 @@ const LinearAlgebra = {
     }
     const singular = { result: null, isSingular: true, steps: [] };
     if (this.determinant(matrix).value === 0) return singular;
-    const R = this.rref(MatrixUtils.augment(matrix, MatrixUtils.identity(n)), n);
+    const R = this.mebt(MatrixUtils.augment(matrix, MatrixUtils.identity(n)), n);
     if (R.pivotCols.length < n) return singular;
     return { result: R.result.map((row) => row.slice(n)), isSingular: false, steps: R.steps };
   },
 
   solveSPL(augmented, fmt = (v) => MatrixUtils.formatNumber(v)) {
     const n = augmented[0].length - 1;
-    const { result: M, pivotCols, freeCols, steps } = this.rref(augmented, n);
+    const { result: M, pivotCols, freeCols, steps } = this.mebt(augmented, n);
     const bad = M.find((row) => row.slice(0, n).every((v) => v === 0) && Math.abs(row[n]) >= EPSILON);
     if (bad) {
       return {
@@ -196,7 +196,7 @@ const MatrixExplainer = {
     const spl = op === 'spl';
     const A = spl ? input.map((r) => r.slice(0, -1)) : input;
     const m = A.length, n = A[0].length;
-    const { pivotCols, freeCols } = LinearAlgebra.rref(A);
+    const { pivotCols, freeCols } = LinearAlgebra.mebt(A);
     const rank = pivotCols.length;
     const cols = (list) => list.map((c) => c + 1).join(', ');
     const paren = (v) => (v < 0 ? `(${fmt(v)})` : fmt(v));
@@ -271,7 +271,7 @@ const HistoryManager = {
 };
 
 const CONTEXT = {
-  rref: ['Reduksi baris', 'Sederhanakan matriks ke bentuk eselon baris tereduksi.'],
+  mebt: ['Reduksi baris', 'Sederhanakan matriks ke bentuk eselon baris tereduksi.'],
   det: ['Determinan', 'Hitung det(A) dan lihat apakah ruangnya diratakan.'],
   inv: ['Invers', 'Cari matriks balikan A⁻¹ dan cek apakah matriksmu singular.'],
   spl: ['Sistem persamaan linear', 'Temukan titik temu persamaanmu, atau alasan tidak ada.'],
@@ -279,7 +279,7 @@ const CONTEXT = {
 
 /* ===== Antarmuka ===== */
 const UIController = {
-  op: 'rref',
+  op: 'mebt',
   sizes: { matrix: [3, 3], spl: [3, 3] }, // SPL: [persamaan, variabel]
   $: (id) => document.getElementById(id),
 
@@ -441,7 +441,7 @@ const UIController = {
   show(A) {
     this.stop();
     const op = this.op, n = A[0].length;
-    const out = op === 'rref' ? LinearAlgebra.rref(A)
+    const out = op === 'mebt' ? LinearAlgebra.mebt(A)
       : op === 'det' ? LinearAlgebra.determinant(A)
       : op === 'inv' ? LinearAlgebra.inverse(A) : LinearAlgebra.solveSPL(A, (v) => this.num(v));
     if (out.error) return this.message(out.error);
@@ -449,7 +449,7 @@ const UIController = {
     const fmt = (v) => (typeof v === 'number' ? this.num(v) : v);
     const asText = (M) => M.map((r) => r.map(fmt).join('\t')).join('\n');
     let title, body = '', tone = 'ok';
-    if (op === 'rref') { title = 'Hasil RREF'; body = this.table(out.result); this.copy = asText(out.result); }
+    if (op === 'mebt') { title = 'Hasil RREF'; body = this.table(out.result); this.copy = asText(out.result); }
     if (op === 'det') { title = this.copy = `det(A) = ${fmt(out.value)}`; if (out.value === 0) tone = 'warn'; }
     if (op === 'inv') {
       title = out.isSingular ? 'Matriks singular, tidak memiliki invers' : 'Invers A⁻¹';
@@ -468,7 +468,7 @@ const UIController = {
     let steps = out.steps, start = A;
     if (op === 'inv') {
       start = MatrixUtils.augment(A, MatrixUtils.identity(n));
-      if (out.isSingular) steps = LinearAlgebra.rref(start, n).steps;
+      if (out.isSingular) steps = LinearAlgebra.mebt(start, n).steps;
     }
     this.frames = [{ text: 'Matriks awal', reason: 'Titik mulai sebelum operasi baris.', rows: [], matrix: start }, ...steps];
     this.sep = op === 'spl' ? n - 1 : op === 'inv' ? n : -1;
