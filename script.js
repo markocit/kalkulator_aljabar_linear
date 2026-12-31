@@ -449,7 +449,7 @@ const UIController = {
     const fmt = (v) => (typeof v === 'number' ? this.num(v) : v);
     const asText = (M) => M.map((r) => r.map(fmt).join('\t')).join('\n');
     let title, body = '', tone = 'ok';
-    if (op === 'mebt') { title = 'Hasil RREF'; body = this.table(out.result); this.copy = asText(out.result); }
+    if (op === 'mebt') { title = 'Hasil MEBT'; body = this.table(out.result); this.copy = asText(out.result); }
     if (op === 'det') { title = this.copy = `det(A) = ${fmt(out.value)}`; if (out.value === 0) tone = 'warn'; }
     if (op === 'inv') {
       title = out.isSingular ? 'Matriks singular, tidak memiliki invers' : 'Invers A⁻¹';
@@ -464,7 +464,7 @@ const UIController = {
       if (out.status !== 'unique') tone = 'warn';
     }
     const info = MatrixExplainer.analyze(op, A, out, (v) => this.num(v));
-    // Invers singular: putar langkah RREF dari [A | I] agar penyebabnya terlihat
+    // Invers singular: putar langkah MEBT dari [A | I] agar penyebabnya terlihat
     let steps = out.steps, start = A;
     if (op === 'inv') {
       start = MatrixUtils.augment(A, MatrixUtils.identity(n));
