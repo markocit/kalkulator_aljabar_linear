@@ -71,12 +71,12 @@ const LinearAlgebra = {
       if (Math.abs(M[max][col]) < EPSILON) continue;
       if (max !== p) {
         MatrixUtils.swapRows(M, p, max);
-        steps.push(makeStep(M, `B${p + 1} ↔ B${max + 1}`, `Menaikkan nilai terbesar di kolom ${col + 1} menjadi pivot agar hitungan stabil.`, [p, max], [p, col], true));
+        steps.push(makeStep(M, `B${p + 1} ↔ B${max + 1}`, `Menukar baris agar nilai mutlak terbesar di kolom ${col + 1} menjadi elemen pivot.`, [p, max], [p, col], true));
       }
       const pivot = M[p][col];
       if (pivot !== 1) {
         M[p] = M[p].map((v) => MatrixUtils.normalizeZero(v / pivot));
-        steps.push(makeStep(M, `B${p + 1} ← B${p + 1} / (${fmt(pivot)})`, `Membuat pivot kolom ${col + 1} bernilai tepat 1.`, [p], [p, col]));
+        steps.push(makeStep(M, `B${p + 1} ← B${p + 1} / (${fmt(pivot)})`, `Membagi baris ${p + 1} untuk membuat satu utama pada kolom ${col + 1}.`, [p], [p, col]));
       }
       M[p][col] = 1;
       for (let r = 0; r < M.length; r++) {
@@ -84,7 +84,7 @@ const LinearAlgebra = {
         if (r === p || f === 0) continue;
         this._subtractRow(M, r, p, f);
         M[r][col] = 0;
-        steps.push(makeStep(M, `B${r + 1} ← B${r + 1} − (${fmt(f)})·B${p + 1}`, `Mengeliminasi nilai ${r < p ? 'di atas' : 'di bawah'} pivot kolom ${col + 1} agar menjadi nol.`, [r], [p, col]));
+        steps.push(makeStep(M, `B${r + 1} ← B${r + 1} − (${fmt(f)})·B${p + 1}`, `Menolkan elemen ${r < p ? 'di atas' : 'di bawah'} satu utama kolom ${col + 1}.`, [r], [p, col]));
       }
       pivotCols.push(col);
       p++;
@@ -107,21 +107,21 @@ const LinearAlgebra = {
         if (Math.abs(M[r][i]) > Math.abs(M[max][i])) max = r;
       }
       if (Math.abs(M[max][i]) < EPSILON) {
-        steps.push(makeStep(M, 'det = 0', `Kolom ${i + 1} tidak punya pivot tak nol.`));
+        steps.push(makeStep(M, 'det = 0', `Kolom ${i + 1} tidak memiliki elemen pivot tak nol.`));
         return { value: 0, steps };
       }
       if (max !== i) {
         MatrixUtils.swapRows(M, i, max);
         det = -det;
-        steps.push(makeStep(M, `B${i + 1} ↔ B${max + 1}`, 'Menukar baris membalik tanda determinan.', [i, max], [i, i], true));
+        steps.push(makeStep(M, `B${i + 1} ↔ B${max + 1}`, 'Menukar dua baris membalik tanda determinan.', [i, max], [i, i], true));
       }
       det *= M[i][i];
-      steps.push(makeStep(M, `Pivot ${i + 1} = ${MatrixUtils.formatNumber(M[i][i])}`, 'Pivot diagonal ini ikut dikalikan ke determinan.', [], [i, i]));
+      steps.push(makeStep(M, `Pivot ${i + 1} = ${MatrixUtils.formatNumber(M[i][i])}`, 'Elemen diagonal utama ini ikut dikalikan ke nilai determinan.', [], [i, i]));
       for (let r = i + 1; r < n; r++) {
         const f = M[r][i] / M[i][i];
         if (f === 0) continue;
         this._subtractRow(M, r, i, f);
-        steps.push(makeStep(M, `B${r + 1} ← B${r + 1} − (${MatrixUtils.formatNumber(f)})·B${i + 1}`, `Menolkan nilai di bawah pivot kolom ${i + 1}; determinan tidak berubah.`, [r], [i, i]));
+        steps.push(makeStep(M, `B${r + 1} ← B${r + 1} − (${MatrixUtils.formatNumber(f)})·B${i + 1}`, `Menolkan elemen di bawah pivot kolom ${i + 1}; nilai determinan tetap.`, [r], [i, i]));
       }
     }
     return { value: MatrixUtils.normalizeZero(det), steps };
@@ -146,13 +146,13 @@ const LinearAlgebra = {
     if (bad) {
       return {
         status: 'inconsistent', solution: null, freeVars: [], steps,
-        message: `SPL tidak memiliki solusi (inkonsisten) karena muncul baris kontradiksi 0 = ${fmt(bad[n])}.`,
+        message: `SPL tidak konsisten (tidak ada solusi) karena muncul baris yang kontradiktif: 0 = ${fmt(bad[n])}.`,
       };
     }
     if (freeCols.length === 0) {
       return {
         status: 'unique', solution: pivotCols.map((_, i) => M[i][n]), freeVars: [], steps,
-        message: 'SPL memiliki solusi unik.',
+        message: 'SPL memiliki solusi tunggal (unik).',
       };
     }
     const params = freeCols.map((_, i) => `t${i + 1}`);
@@ -173,7 +173,7 @@ const LinearAlgebra = {
     return {
       status: 'infinite', solution, steps,
       freeVars: freeCols.map((c) => `x${c + 1}`),
-      message: `SPL memiliki tak hingga solusi, dengan ${params.join(', ')} bilangan real sembarang.`,
+      message: `SPL memiliki tak hingga banyak solusi, dengan parameter ${params.join(', ')} ∈ ℝ.`,
     };
   },
 };
@@ -187,9 +187,9 @@ const MatrixExplainer = {
     for (let i = 0; i < A.length; i++) for (let k = i + 1; k < A.length; k++) {
       const p = A[i].findIndex((v) => !zero(v));
       const f = A[k][p] / A[i][p];
-      if (A[k].every((v, j) => zero(v - f * A[i][j]))) return `Baris ${k + 1} adalah ${MatrixUtils.formatNumber(f)} kali baris ${i + 1}.`;
+      if (A[k].every((v, j) => zero(v - f * A[i][j]))) return `Baris ${k + 1} merupakan ${MatrixUtils.formatNumber(f)} kali baris ${i + 1} (bergantung linear).`;
     }
-    return 'Ada baris yang merupakan kombinasi linear baris lain, sehingga pivotnya kurang.';
+    return 'Ada baris yang merupakan kombinasi linear dari baris lain, sehingga satu utamanya berkurang.';
   },
 
   analyze(op, input, out, fmt) {
@@ -206,18 +206,18 @@ const MatrixExplainer = {
 
     if (spl) {
       const eq = input.map((row) => `${row.slice(0, n).map((v, j) => `${paren(v)}·x${j + 1}`).join(' + ')} = ${fmt(row[n])}`);
-      add('Apa yang dicari', `Nilai x1 sampai x${n} yang memenuhi semua persamaan ini sekaligus:<br>${eq.join('<br>')}`);
+      add('Apa yang dicari', `Nilai x1 sampai x${n} yang memenuhi semua persamaan berikut sekaligus:<br>${eq.join('<br>')}`);
     } else {
-      add('Matriks yang dianalisis', `Matriks ini punya ${m} baris dan ${n} kolom. Operasi baris dipakai untuk menyederhanakannya tanpa mengubah hubungan antar barisnya.`);
+      add('Matriks yang dianalisis', `Matriks ini berordo ${m}×${n} (${m} baris dan ${n} kolom). Operasi baris elementer (OBE) digunakan untuk menyederhanakannya tanpa mengubah himpunan solusi.`);
     }
 
-    add('Mencari pivot', `Pivot adalah angka 1 pertama pada suatu baris setelah disederhanakan. ${rank
-      ? `Eliminasi menemukan ${rank} pivot, yaitu di kolom ${cols(pivotCols)}. Jadi rank = ${rank}: ada ${rank} baris yang benar-benar membawa informasi baru.`
-      : 'Semua elemen nol, sehingga tidak ada pivot dan rank = 0.'}${rank < m ? ` Sisa ${m - rank} baris menjadi nol karena hanya mengulang informasi baris lain.` : ''}`);
+    add('Mencari satu utama (pivot)', `Satu utama adalah elemen tak nol pertama pada suatu baris yang telah dijadikan 1. ${rank
+      ? `Eliminasi menghasilkan ${rank} satu utama pada kolom ${cols(pivotCols)}. Jadi rank = ${rank}, artinya ada ${rank} baris yang bebas linear.`
+      : 'Seluruh elemen nol, sehingga tidak ada satu utama dan rank = 0.'}${rank < m ? ` Sisa ${m - rank} baris menjadi nol karena merupakan kombinasi linear dari baris lainnya (bergantung linear).` : ''}`);
 
-    add(spl ? 'Variabel bebas' : 'Nullity', freeCols.length
-      ? `Kolom ${cols(freeCols)} tidak punya pivot. Nullity = jumlah kolom − rank = ${n} − ${rank} = ${n - rank}. Artinya ${spl ? (out.status === 'inconsistent' ? 'koefisiennya tidak cukup untuk menentukan semua variabel, dan bisa tidaknya sistem diselesaikan bergantung pada ruas kanan' : 'variabel di kolom itu boleh bernilai berapa saja, lalu variabel lain menyesuaikan') : `ada ${n - rank} arah vektor x yang membuat A·x = 0`}.`
-      : `Semua ${n} kolom punya pivot, jadi nullity = ${n} − ${rank} = 0. ${spl ? 'Tidak ada variabel yang bisa dipilih bebas.' : 'Satu-satunya solusi A·x = 0 adalah x = 0.'}`);
+    add(spl ? 'Variabel bebas' : 'Nolitas (Nullity)', freeCols.length
+      ? `Kolom ${cols(freeCols)} tidak memiliki satu utama. Nolitas = jumlah kolom − rank = ${n} − ${rank} = ${n - rank}. Artinya ${spl ? (out.status === 'inconsistent' ? 'koefisien tidak cukup untuk menentukan semua variabel, dan konsistensi sistem bergantung pada ruas kanan' : 'variabel pada kolom tersebut menjadi parameter bebas, lalu variabel lainnya mengikuti') : `terdapat ${n - rank} vektor bebas linear pada ruang nol (solusi A·x = 0)`}.`
+      : `Semua ${n} kolom memiliki satu utama, jadi nolitas = ${n} − ${rank} = 0. ${spl ? 'Tidak ada variabel bebas.' : 'Satu-satunya solusi A·x = 0 adalah solusi trivial (x = 0).'}`);
 
     if (m === n) {
       chips.push('Persegi');
@@ -232,9 +232,9 @@ const MatrixExplainer = {
       const det = LinearAlgebra.determinant(A).value;
       if (det === 0) {
         chips.push('Singular');
-        add('Determinan', `det = 0, jadi matriks singular dan tidak punya invers. ${rank < n ? `Penyebabnya: ${this.dependency(A)}` : 'Nilainya berada di bawah toleransi 1e-10.'} Akibatnya ada informasi yang hilang dan tidak bisa dikembalikan.`);
+        add('Determinan', `det(A) = 0, sehingga matriks bersifat singular dan tidak memiliki invers. ${rank < n ? `Penyebabnya: ${this.dependency(A)}` : 'Nilainya berada di bawah toleransi 1e-10.'}`);
       } else {
-        add('Determinan', `det = ${fmt(det)}, bukan nol. Matriks bisa dibalik. Secara geometris, ukuran (panjang, luas, atau volume) dikalikan ${fmt(Math.abs(det))}${det < 0 ? ' dan orientasinya terbalik' : ''}.`);
+        add('Determinan', `det(A) = ${fmt(det)} ≠ 0, sehingga matriks tak singular (memiliki invers). Secara geometris, transformasinya menskalakan ukuran (panjang, luas, atau volume) sebesar ${fmt(Math.abs(det))}${det < 0 ? ' dan membalik orientasi ruang' : ''}.`);
       }
     }
 
@@ -245,17 +245,17 @@ const MatrixExplainer = {
           const left = row.slice(0, n).map((v, j) => `${paren(v)}·${paren(out.solution[j])}`).join(' + ');
           return `Persamaan ${i + 1}: ${left} = ${fmt(row[n])}`;
         });
-        add('Kesimpulan: tepat satu solusi', `Tidak ada baris kontradiksi dan tidak ada variabel bebas, sehingga semua ${shape} bertemu di satu titik: ${out.solution.map((v, i) => `x${i + 1} = ${fmt(v)}`).join(', ')}.`);
+        add('Kesimpulan: solusi tunggal (unik)', `Tidak ada baris kontradiktif dan tidak ada variabel bebas, sehingga semua ${shape} berpotongan di satu titik: ${out.solution.map((v, i) => `x${i + 1} = ${fmt(v)}`).join(', ')}.`);
         add('Cek dengan substitusi', checks.join('<br>'));
       } else if (out.status === 'infinite') {
-        add('Kesimpulan: solusi tak hingga', `Tidak ada kontradiksi, tetapi ada ${n - rank} variabel bebas. Setiap pilihan nilainya menghasilkan satu solusi yang sah, sehingga ${shape} berimpit atau berpotongan di banyak titik.`);
+        add('Kesimpulan: solusi banyak (tak hingga)', `Tidak ada baris kontradiktif, tetapi terdapat ${n - rank} variabel bebas. Setiap nilai parameter menghasilkan satu solusi yang memenuhi, sehingga ${shape} berimpit atau berpotongan di banyak titik.`);
       } else {
-        add('Kesimpulan: tidak ada solusi', `${out.message} Pernyataan itu mustahil benar, padahal diperoleh dari persamaanmu sendiri. Jadi persamaan-persamaannya saling bertentangan dan ${shape} tidak punya titik bersama.`);
+        add('Kesimpulan: tidak ada solusi', `${out.message} Pernyataan tersebut mustahil benar, sehingga persamaan-persamaannya saling bertentangan dan ${shape} tidak memiliki titik potong bersama.`);
       }
     } else if (op === 'inv' && !out.isSingular) {
-      add('Cara inversnya diperoleh', 'Matriks identitas diletakkan di sebelah kanan A, menjadi [A | I]. Saat sisi kiri diubah menjadi I, operasi yang sama mengubah sisi kanan menjadi A⁻¹.');
+      add('Proses invers (Gauss-Jordan)', 'Matriks identitas disandingkan di sebelah kanan A membentuk matriks diperbesar [A | I]. Saat sisi kiri direduksi menjadi I, operasi baris yang sama mengubah sisi kanan menjadi A⁻¹.');
     } else if (op === 'det' && out.value !== 0) {
-      add('Cara determinannya dihitung', 'Matriks diubah menjadi segitiga atas, lalu semua pivot diagonal dikalikan. Setiap pertukaran baris membalik tanda hasilnya.');
+      add('Cara determinannya dihitung', 'Matriks diubah menjadi segitiga atas, lalu seluruh elemen diagonal utamanya dikalikan. Setiap pertukaran baris membalik tanda determinan.');
     }
     return { chips, sections };
   },
@@ -272,9 +272,9 @@ const HistoryManager = {
 
 const CONTEXT = {
   mebt: ['Reduksi baris', 'Sederhanakan matriks ke bentuk eselon baris tereduksi.'],
-  det: ['Determinan', 'Hitung det(A) dan lihat apakah ruangnya diratakan.'],
-  inv: ['Invers', 'Cari matriks balikan A⁻¹ dan cek apakah matriksmu singular.'],
-  spl: ['Sistem persamaan linear', 'Temukan titik temu persamaanmu, atau alasan tidak ada.'],
+  det: ['Determinan', 'Hitung det(A) dan periksa apakah matriks singular atau tak singular.'],
+  inv: ['Invers', 'Cari matriks balikan A⁻¹ dengan metode Gauss-Jordan.'],
+  spl: ['Sistem persamaan linear', 'Tentukan solusi SPL: tunggal, tak hingga, atau tidak ada solusi.'],
 };
 
 /* ===== Antarmuka ===== */
@@ -470,13 +470,13 @@ const UIController = {
       start = MatrixUtils.augment(A, MatrixUtils.identity(n));
       if (out.isSingular) steps = LinearAlgebra.mebt(start, n).steps;
     }
-    this.frames = [{ text: 'Matriks awal', reason: 'Titik mulai sebelum operasi baris.', rows: [], matrix: start }, ...steps];
+    this.frames = [{ text: 'Matriks awal', reason: 'Titik mulai sebelum operasi baris elementer (OBE).', rows: [], matrix: start }, ...steps];
     this.sep = op === 'spl' ? n - 1 : op === 'inv' ? n : -1;
     this.$('output').innerHTML = `<h2 class="${tone}">${title}</h2>
       <div class="result"><div class="scroll">${body}</div>${op === 'spl' && A.length === 2 && n === 3
         ? '<figure><canvas id="graph" width="560" height="560" role="img" aria-label="Grafik kedua garis"></canvas><figcaption>Garis 1: utuh gelap. Garis 2: putus-putus hijau.</figcaption></figure>' : ''}</div>
       <button type="button" data-act="copy">Salin hasil</button>
-      <div class="card"><h3>Kenapa matriks ini begini?</h3>
+      <div class="card"><h3>Analisis dan sifat matriks</h3>
         <p>${info.chips.map((c) => `<span class="chip">${c}</span>`).join(' ')}</p>
         <ol>${info.sections.map(([h, t]) => `<li><b>${h}</b><br>${t}</li>`).join('')}</ol></div>
       <h3>Langkah OBE</h3>
