@@ -33,13 +33,20 @@ const MatrixUtils = {
   swapRows(m, r1, r2) {
     [m[r1], m[r2]] = [m[r2], m[r1]];
   },
-  validateMatrix(raw) {
+  // Menerima bilangan bulat, desimal, atau pecahan "a/b" (mis. -3/4, 1,5/2)
+  parseEntry(text) {
     const pattern = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
+    const parts = String(text).replace(/\u2212/g, '-').split('/').map((p) => p.trim());
+    if (parts.length > 2 || !parts.every((p) => pattern.test(p))) return { value: NaN };
+    const [num, den = 1] = parts.map((p) => Number(p.replace(',', '.')));
+    if (den === 0) return { value: NaN, zeroDen: true };
+    return { value: num / den };
+  },
+  validateMatrix(raw) {
     const invalid = [];
     const matrix = raw.map((row, r) => row.map((cell, c) => {
-      const s = String(cell).trim();
-      const v = pattern.test(s) ? Number(s.replace(',', '.')) : NaN;
-      if (!Number.isFinite(v)) invalid.push({ r, c, empty: s === '' });
+      const { value: v, zeroDen } = this.parseEntry(cell);
+      if (!Number.isFinite(v)) invalid.push({ r, c, empty: String(cell).trim() === '', zeroDen });
       return v;
     }));
     return { matrix, invalid };
@@ -267,9 +274,9 @@ const MatrixExplainer = {
 /* ===== Riwayat sesi ===== */
 const HistoryManager = {
   items: [],
-  add(op, data) {
+  add(op, data, raw) {
     const key = JSON.stringify([op, data]);
-    this.items = [{ key, op, data: MatrixUtils.clone(data) }, ...this.items.filter((h) => h.key !== key)].slice(0, 5);
+    this.items = [{ key, op, data: MatrixUtils.clone(data), raw }, ...this.items.filter((h) => h.key !== key)].slice(0, 5);
   },
 };
 
@@ -335,15 +342,15 @@ const UIController = {
     return this.$('fraction').checked ? MatrixUtils.toFraction(v) : MatrixUtils.formatNumber(v);
   },
 
-  load(op, data) {
+  load(op, data, raw = data) {
     this.sizes[op === 'spl' ? 'spl' : 'matrix'] = [data.length, data[0].length - (op === 'spl' ? 1 : 0)];
     this.$('tabs').querySelector(`[data-op="${op}"]`).click();
-    this.fill((r, c) => data[r][c]);
+    this.fill((r, c) => raw[r][c]);
   },
 
   renderHistory() {
     this.$('history').innerHTML = HistoryManager.items.map((h, i) =>
-      `<button type="button" data-history="${i}">${CONTEXT[h.op][0]} ${h.data.length}×${h.data[0].length}: ${h.data[0].slice(0, 3).map((v) => MatrixUtils.formatNumber(v)).join(', ')}…</button>`).join('');
+      `<button type="button" data-history="${i}">${CONTEXT[h.op][0]} ${h.data.length}×${h.data[0].length}: ${h.raw[0].slice(0, 3).map((v) => v.trim()).join(', ')}…</button>`).join('');
   },
 
   cross(cell) {
@@ -426,13 +433,13 @@ const UIController = {
     inputs.flat().forEach((i) => i.removeAttribute('aria-invalid'));
     if (invalid.length) {
       invalid.forEach(({ r, c }) => inputs[r][c].setAttribute('aria-invalid', 'true'));
-      const list = invalid.slice(0, 5).map(({ r, c, empty }) =>
-        `baris ${r + 1} kolom ${c + 1} (${empty ? 'kosong' : 'bukan angka'})`).join(', ');
+      const list = invalid.slice(0, 5).map(({ r, c, empty, zeroDen }) =>
+        `baris ${r + 1} kolom ${c + 1} (${empty ? 'kosong' : zeroDen ? 'penyebut nol' : 'bukan angka'})`).join(', ');
       this.message(`Perbaiki ${invalid.length} sel sebelum menghitung: ${list}${invalid.length > 5 ? ', dan lainnya' : ''}.`);
       return;
     }
     this.show(matrix);
-    if (this.lastA) { HistoryManager.add(this.op, matrix); this.renderHistory(); }
+    if (this.lastA) { HistoryManager.add(this.op, matrix, this.readRaw()); this.renderHistory(); }
   },
 
   table(matrix, sep = -1, step = null) {
@@ -542,7 +549,7 @@ const UIController = {
 
     this.$('history').addEventListener('click', (e) => {
       const h = HistoryManager.items[e.target.dataset.history];
-      if (h) { this.load(h.op, h.data); this.solve(); }
+      if (h) { this.load(h.op, h.data, h.raw); this.solve(); }
     });
     this.$('fraction').addEventListener('change', () => { if (this.lastA) this.show(this.lastA); });
     const grid = this.$('grid');
