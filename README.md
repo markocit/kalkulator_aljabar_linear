@@ -19,14 +19,14 @@ Aplikasi web berbasis HTML, CSS, dan Vanilla JavaScript untuk menghitung **MEBT*
 
 ### Visualisasi & Diagnosis
 - **Simulasi Langkah OBE:** Setiap perhitungan dilengkapi panel langkah demi langkah dengan kontrol *Sebelumnya*, *Berikutnya*, dan *Putar otomatis* / *Jeda*. Baris yang berubah dan elemen *pivot* disorot langsung pada tabel.
-- **Kartu Diagnosis ("Kenapa matriks ini begini?"):** Menampilkan label sifat matriks (ukuran, `Rank`, `Persegi`, `Identitas`, `Diagonal`, `Segitiga atas/bawah`, `Simetris`, `Singular`), penjelasan *pivot* dan *nullity*/variabel bebas, serta alasan baris tidak bebas jika matriks singular.
+- **Kartu Diagnosis ("Analisis dan sifat matriks"):** Menampilkan label sifat matriks (ukuran, `Rank`, `Persegi`, `Identitas`, `Diagonal`, `Segitiga atas/bawah`, `Simetris`, `Singular`), penjelasan *pivot* dan *nullity*/variabel bebas, serta alasan baris tidak bebas jika matriks singular.
 - **Grafik 2D (Canvas):** Khusus SPL **2 persamaan dan 2 variabel**, kedua garis $ax + by = c$ digambar otomatis lengkap dengan titik potongnya jika memiliki solusi unik.
 
 ### Kenyamanan Penggunaan
 - **Mode Pecahan:** Sakelar untuk menampilkan hasil dan langkah operasi dalam bentuk pecahan sederhana (maks. penyebut 1000) atau desimal.
 - **Contoh Soal (*Presets*):** 5 kasus siap pakai (*Solusi unik*, *Solusi tak hingga*, *Tanpa solusi*, *Matriks singular*, *Matriks simetris*).
-- **Riwayat Sesi:** Menyimpan hingga 5 perhitungan terakhir selama sesi berlangsung agar bisa dimuat ulang dengan satu klik.
-- **Input & Aksesibilitas:** Mendukung koma maupun titik untuk desimal, validasi sel kosong/bukan angka, tombol *Isi acak* (bilangan bulat -9 sampai 9), tombol *Salin hasil*, navigasi antar sel memakai tombol panah keyboard, serta sorotan baris-kolom (*crosshair*) saat kursor diarahkan.
+- **Riwayat Sesi:** Menyimpan hingga 5 perhitungan terakhir selama sesi berlangsung (beserta format input aslinya) agar bisa dimuat ulang dengan satu klik.
+- **Input & Aksesibilitas:** Mendukung bilangan bulat, desimal (koma maupun titik), pecahan `a/b`, notasi ilmiah, serta tanda minus Unicode (`−`). Dilengkapi validasi sel kosong, bukan angka, dan **penyebut nol**, tombol *Isi acak* (bilangan bulat -9 sampai 9), tombol *Salin hasil*, navigasi antar sel memakai tombol panah keyboard, serta sorotan baris-kolom (*crosshair*) saat kursor diarahkan.
 
 ---
 
@@ -43,12 +43,12 @@ Aplikasi web berbasis HTML, CSS, dan Vanilla JavaScript untuk menghitung **MEBT*
 
 ## Detail Teknis & Algoritma
 
-Seluruh komputasi berjalan di sisi klien (`script.js`) tanpa dependensi eksternal dengan pembagian modul berikut:
+Seluruh komputasi berjalan di sisi klien (`script.js`) tanpa dependensi eksternal, menggunakan konstanta toleransi global `EPSILON` ($\varepsilon = 10^{-10}$) untuk normalisasi *floating-point*, dengan pembagian modul berikut:
 
-- **`MatrixUtils`** — Pembuatan/kloning array 2D, matriks identitas, *augment*, pertukaran baris, validasi input numerik, normalisasi toleransi *floating-point* ($\varepsilon = 10^{-10}$), dan konversi desimal ke pecahan.
+- **`MatrixUtils`** — Pembuatan/kloning array 2D, matriks identitas, *augment*, pertukaran baris, parsing & validasi input numerik (termasuk pecahan dan deteksi penyebut nol), normalisasi nol dengan `EPSILON`, dan konversi desimal ke pecahan.
 - **`LinearAlgebra`** — Implementasi murni (tanpa DOM) untuk `mebt`, `determinant`, `inverse`, dan `solveSPL`, sekaligus merekam setiap langkah OBE beserta alasannya.
 - **`MatrixExplainer`** — Menganalisis hasil perhitungan untuk mendeteksi ketergantungan linear antar baris/kolom, menghitung *rank* dan *nullity*, serta menyusun penjelasan tekstual.
-- **`HistoryManager`** — Mengelola 5 riwayat perhitungan terbaru dalam memori sesi.
+- **`HistoryManager`** — Mengelola 5 riwayat perhitungan terbaru dalam memori sesi beserta teks input aslinya (`raw`).
 - **`UIController`** — Menangani perpindahan tab, grid dinamis, navigasi keyboard, animasi langkah OBE, penggambaran Canvas 2D, serta penyalinan hasil ke *clipboard*.
 
 ---
@@ -65,7 +65,7 @@ Seluruh komputasi berjalan di sisi klien (`script.js`) tanpa dependensi eksterna
 
 ```text
 kalkulator_aljabar_linear/
-├── index.html   # Struktur halaman dan elemen antarmuka
-├── style.css    # Tata letak, tema warna, dan animasi
-├── script.js    # Logika matriks, diagnosis, grafik Canvas, dan kontrol UI
-└── README.md    # Dokumentasi proyek
+├── index.html  
+├── style.css   
+├── script.js   
+└── README.md   
